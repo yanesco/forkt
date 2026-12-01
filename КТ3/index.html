@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивный одностраничник — светлая тема</title>
+<style>
+  :root{
+    --bg:      #f6f7fb;
+    --card:    #ffffff;
+    --accent:  #6c5ce7;
+    --accent2: #009fe3;
+    --text:    #161a2b;
+    --muted:   #5f6884;
+    --border:  rgba(16,24,60,.12);
+    --shadow:  0 30px 60px -35px rgba(35,45,90,.25);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(1100px 600px at 10% -10%, #e6ebff 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #f0e7ff 0%, transparent 55%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 110px 20px 80px;
+    line-height: 1.5;
+  }
+
+  body.locked{ overflow: hidden; }
+
+  /* ================= ОБЩИЕ БЛОКИ ================= */
+  .wrap{
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+  }
+
+  .card{
+    background: linear-gradient(180deg, #ffffff, #fbfcff);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 32px;
+    box-shadow: var(--shadow);
+  }
+
+  h1{
+    font-size: clamp(26px, 4vw, 40px);
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    text-align: center;
+  }
+
+  h1 span{
+    background: linear-gradient(120deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .subtitle{
+    text-align:center;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+
+  h2{
+    font-size: clamp(19px, 2.4vw, 24px);
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ================= КАСТОМНОЕ МЕНЮ ================= */
+  .burger{
+    position: fixed;
+    top: 22px;
+    right: 22px;
+    z-index: 100;
+    width: 54px;
+    height: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: rgba(255,255,255,.94);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    cursor: pointer;
+    transition: .3s;
+    box-shadow: 0 10px 30px -18px rgba(35,45,90,.45);
+  }
+
+  .burger:hover{
+    border-color: rgba(108,92,231,.65);
+    box-shadow: 0 0 22px -6px rgba(108,92,231,.45);
+  }
+
+  .burger span{
+    display: block;
+    width: 26px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--text);
+    transition: transform .38s cubic-bezier(.68,-.55,.27,1.55), opacity .25s;
+  }
+
+  .burger.active span:nth-child(1){ transform: translateY(8px) rotate(45deg); }
+  .burger.active span:nth-child(2){ opacity: 0; transform: scaleX(.2); }
+  .burger.active span:nth-child(3){ transform: translateY(-8px) rotate(-45deg); }
+
+  .menu{
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(246,247,251,.96);
+    backdrop-filter: blur(14px);
+    clip-path: circle(0% at calc(100% - 49px) 49px);
+    transition: clip-path .65s cubic-bezier(.77,0,.18,1);
+    pointer-events: none;
+  }
+
+  .menu.open{
+    clip-path: circle(160% at calc(100% - 49px) 49px);
+    pointer-events: auto;
+  }
+
+  .menu ul{
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: center;
+  }
+
+  .menu a{
+    display: inline-block;
+    padding: 6px 18px;
+    font-size: clamp(20px, 4vw, 32px);
+    font-weight: 800;
+    letter-spacing: -.01em;
+    color: var(--text);
+    text-decoration: none;
+    opacity: 0;
+    transform: translateY(28px) rotateX(-40deg);
+    transition: opacity .45s ease, transform .45s ease, color .25s;
+  }
+
+  .menu a:hover{ color: var(--accent2); }
+
+  .menu.open a{ opacity: 1; transform: none; }
+
+  .menu.open li:nth-child(1) a{ transition-delay:.14s }
+  .menu.open li:nth-child(2) a{ transition-delay:.20s }
+  .menu.open li:nth-child(3) a{ transition-delay:.26s }
+  .menu.open li:nth-child(4) a{ transition-delay:.32s }
+  .menu.open li:nth-child(5) a{ transition-delay:.38s }
+
+  /* ================= КАЛЬКУЛЯТОР ================= */
+  .calc-grid{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .calc-grid label{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .calc-grid input{
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 16px;
+    color: var(--text);
+    background: #ffffff;
+    border: 1px solid #d7dcec;
+    border-radius: 13px;
+    outline: none;
+    transition: .25s;
+  }
+
+  .calc-grid input:focus{
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(108,92,231,.13);
+  }
+
+  .btn{
+    padding: 14px 30px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 13px;
+    cursor: pointer;
+    transition: transform .2s, box-shadow .25s;
+    box-shadow: 0 14px 28px -14px rgba(108,92,231,.8);
+  }
+
+  .btn:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 18px 34px -14px rgba(108,92,231,.95);
+  }
+
+  .btn:active{
+    transform: translateY(0) scale(.985);
+  }
+
+  .total{
+    margin-top: 22px;
+    padding: 18px 22px;
+    border-radius: 15px;
+    font-size: 20px;
+    font-weight: 700;
+    background: rgba(108,92,231,.09);
+    border: 1px solid rgba(108,92,231,.28);
+    transition: .3s;
+  }
+
+  .total.error{
+    background: rgba(255,80,110,.08);
+    border-color: rgba(255,80,110,.35);
+    color: #c81e45;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .total.bump{ animation: bump .45s ease; }
+
+  @keyframes bump{
+    0%{ transform: scale(1) }
+    45%{ transform: scale(1.035) }
+    100%{ transform: scale(1) }
+  }
+
+  /* ================= АККОРДЕОН ================= */
+  .acc-item{
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    background: #ffffff;
+    transition: border-color .3s, background .3s;
+  }
+
+  .acc-item.open{
+    border-color: rgba(108,92,231,.45);
+    background: rgba(108,92,231,.055);
+  }
+
+  .acc-head{
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--text);
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .acc-icon{
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 18px;
+    line-height: 1;
+    background: rgba(108,92,231,.12);
+    color: var(--accent);
+    transition: transform .35s ease, background .3s, color .3s;
+  }
+
+  .acc-item.open .acc-icon{
+    transform: rotate(135deg);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .acc-body{
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .4s ease;
+  }
+
+  .acc-body p{
+    padding: 0 20px 20px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  /* ================= СЛАЙДЕР ================= */
+  .slider{ position: relative; }
+
+  .viewport{
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+  }
+
+  .track{
+    display: flex;
+    transition: transform .55s cubic-bezier(.65,0,.35,1);
+  }
+
+  .slide{
+    flex: 0 0 100%;
+    height: 300px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    position: relative;
+  }
+
+  .slide::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.28), transparent 55%);
+  }
+
+  .slide .emoji{
+    font-size: 82px;
+    filter: drop-shadow(0 12px 22px rgba(0,0,0,.22));
+  }
+
+  .slide .caption{
+    position: absolute;
+    bottom: 22px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(0,0,0,.35);
+  }
+
+  .nav{
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--text);
+    background: rgba(255,255,255,.9);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: .25s;
+    box-shadow: 0 6px 20px -12px rgba(35,45,90,.4);
+  }
+
+  .nav:hover{
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    transform: translateY(-50%) scale(1.08);
+  }
+
+  .nav.prev{ left: 14px; }
+  .nav.next{ right: 14px; }
+
+  .dots{
+    display: flex;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 16px;
+  }
+
+  .dots button{
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #c9d0e4;
+    cursor: pointer;
+    transition: .3s;
+  }
+
+  .dots button.active{
+    width: 28px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+  }
+
+  /* ================= FLIP-КАРТОЧКА ================= */
+  .flip-zone{ display: flex; justify-content: center; }
+
+  .flip{
+    width: 280px;
+    height: 340px;
+    perspective: 1200px;
+    cursor: pointer;
+  }
+
+  .flip-inner{
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform .8s cubic-bezier(.4,.2,.2,1);
+  }
+
+  .flip:hover .flip-inner,
+  .flip:focus-within .flip-inner{
+    transform: rotateY(180deg);
+  }
+
+  .face{
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 26px;
+    border-radius: 20px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .front{
+    background: linear-gradient(150deg, #ff9a5a, #ff5f9e 55%, #7c5cff);
+    color: #fff;
+  }
+
+  .front::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: radial-gradient(circle at 25% 15%, rgba(255,255,255,.35), transparent 60%);
+  }
+
+  .front .emoji{
+    font-size: 84px;
+    position: relative;
+  }
+
+  .front .hint{
+    position: relative;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    opacity: .9;
+  }
+
+  .back{
+    transform: rotateY(180deg);
+    background: linear-gradient(160deg, #ffffff, #eef1ff);
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .back h3{
+    font-size: 19px;
+    color: var(--text);
+  }
+
+  .back p{
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .back .tag{
+    margin-top: auto;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  /* ================= АДАПТИВ ================= */
+  @media (max-width: 640px){
+    body{ padding: 100px 14px 60px; }
+    .card{ padding: 22px; border-radius: 18px; }
+    .calc-grid{ grid-template-columns: 1fr; }
+    .btn{ width: 100%; }
+    .slide{ height: 230px; }
+    .slide .emoji{ font-size: 62px; }
+    .nav{ width: 40px; height: 40px; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= КАСТОМНОЕ МЕНЮ ================= -->
+<button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false" aria-controls="menu">
+  <span></span><span></span><span></span>
+</button>
+
+<nav class="menu" id="menu" aria-hidden="true">
+  <ul>
+    <li><a href="#calc">🧮 Калькулятор</a></li>
+    <li><a href="#faq">❓ FAQ</a></li>
+    <li><a href="#slider">🖼 Галерея</a></li>
+    <li><a href="#flip">🔄 Карточка</a></li>
+    <li><a href="#top">⬆ Наверх</a></li>
+  </ul>
+</nav>
+
+<div class="wrap" id="top">
+
+  <header>
+    <h1>Интерактивный <span>одностраничник</span></h1>
+    <p class="subtitle">Калькулятор · Аккордеон · Слайдер · Flip-карточка · Кастомное меню</p>
+  </header>
+
+  <!-- ================= 1. КАЛЬКУЛЯТОР ================= -->
+  <section class="card" id="calc">
+    <h2>🧮 Калькулятор стоимости</h2>
+
+    <div class="calc-grid">
+      <label>Количество
+        <input type="number" id="qty" min="1" step="1" value="3" placeholder="Например, 10">
+      </label>
+      <label>Цена за единицу, ₽
+        <input type="number" id="price" min="0" step="0.01" value="1490" placeholder="Например, 990">
+      </label>
+    </div>
+
+    <button class="btn" id="calcBtn" type="button">Рассчитать</button>
+
+    <div class="total" id="total">Итого: — ₽</div>
+  </section>
+
+  <!-- ================= 2. АККОРДЕОН ================= -->
+  <section class="card" id="faq">
+    <h2>❓ Частые вопросы</h2>
+
+    <div class="accordion" id="accordion">
+      <div class="acc-item">
+        <button class="acc-head" type="button">
+          Как рассчитывается итоговая стоимость?
+          <span class="acc-icon">+</span>
+        </button>
+        <div class="acc-body">
+          <p>Итоговая сумма = количество × цена за единицу. Расчёт мгновенный и без скрытых комиссий — вы видите ровно то, что получится при заказе.</p>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <button class="acc-head" type="button">
+          Можно ли заказать больше 100 единиц?
+          <span class="acc-icon">+</span>
+        </button>
+        <div class="acc-body">
+          <p>Да. Для крупных партий действуют скидки: от 100 единиц — 7%, от 500 единиц — 12%. Скидка применяется автоматически при оформлении.</p>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <button class="acc-head" type="button">
+          Сколько занимает доставка?
+          <span class="acc-icon">+</span>
+        </button>
+        <div class="acc-body">
+          <p>По городу — 1–2 рабочих дня, по стране — от 3 до 7 дней. Отправление отслеживается по трек-номеру, который приходит на почту.</p>
+        </div>
+      </div>
+
+      <div class="acc-item">
+        <button class="acc-head" type="button">
+          Что делать, если товар не подошёл?
+          <span class="acc-icon">+</span>
+        </button>
+        <div class="acc-body">
+          <p>В течение 14 дней вы можете вернуть товар в исходной упаковке. Возврат средств занимает до 5 банковских дней.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 3. СЛАЙДЕР ================= -->
+  <section class="card" id="slider">
+    <h2>🖼 Галерея</h2>
+
+    <div class="slider">
+      <div class="viewport">
+        <div class="track" id="track">
+          <div class="slide" style="--g1:#6c5ce7; --g2:#00d2ff">
+            <img src="https://s0.rbk.ru/v6_top_pics/resized/1180xH/media/img/6/27/754555299087276.jpeg" alt="ss">
+            <span class="caption">Слайд 1 — Старт</span>
+          </div>
+          <div class="slide" style="--g1:#ff5f9e; --g2:#ff9a5a">
+            <img src="https://s0.rbk.ru/v6_top_pics/resized/600xH/media/img/3/72/347932790046723.webp" alt="ss">
+            <span class="caption">Слайд 2 — Дизайн</span>
+          </div>
+          <div class="slide" style="--g1:#00b894; --g2:#00d2ff">
+            <img src="https://s0.rbk.ru/v6_top_pics/resized/1180xH/media/img/6/27/754555299087276.jpeg" alt="ss">
+            <span class="caption">Слайд 3 — Природа</span>
+          </div>
+          <div class="slide" style="--g1:#fdcb6e; --g2:#e17055">
+            <img src="https://s0.rbk.ru/v6_top_pics/resized/1180xH/media/img/6/27/754555299087276.jpeg" alt="ss">
+            <span class="caption">Слайд 4 — Солнце</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="nav prev" id="prev" aria-label="Предыдущий слайд">‹</button>
+      <button class="nav next" id="next" aria-label="Следующий слайд">›</button>
+
+      <div class="dots" id="dots"></div>
+    </div>
+  </section>
+
+  <!-- ================= 4. FLIP-КАРТОЧКА ================= -->
+  <section class="card" id="flip">
+    <h2>🔄 Переворот карточки</h2>
+
+    <div class="flip-zone">
+      <div class="flip" tabindex="0" aria-label="Карточка с описанием, наведите курсор">
+        <div class="flip-inner">
+          <div class="face front">
+            <span class="emoji">🎁</span>
+            <span class="hint">Наведи курсор</span>
+          </div>
+          <div class="face back">
+            <h3>Премиум-набор</h3>
+            <p>Внутри — всё для комфортной работы: стильные аксессуары, инструкция и гарантия 24 месяца.</p>
+            <span class="tag">Узнать больше →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============ 1. КАЛЬКУЛЯТОР ============ */
+const qtyInput   = document.getElementById('qty');
+const priceInput = document.getElementById('price');
+const calcBtn    = document.getElementById('calcBtn');
+const totalBox   = document.getElementById('total');
+
+const money = new Intl.NumberFormat('ru-RU', {
+  style: 'currency',
+  currency: 'RUB',
+  maximumFractionDigits: 2
+});
+
+function calculate(){
+  const qty   = parseFloat(qtyInput.value);
+  const price = parseFloat(priceInput.value);
+
+  totalBox.classList.remove('bump', 'error');
+
+  if (!Number.isFinite(qty) || !Number.isFinite(price) || qty <= 0 || price < 0){
+    totalBox.classList.add('error');
+    totalBox.textContent = '⚠ Введите корректные количество и цену';
+    return;
+  }
+
+  totalBox.textContent = 'Итого: ' + money.format(qty * price);
+
+  void totalBox.offsetWidth;
+  totalBox.classList.add('bump');
+}
+
+calcBtn.addEventListener('click', calculate);
+
+[qtyInput, priceInput].forEach(inp =>
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+  })
+);
+
+/* ============ 2. АККОРДЕОН ============ */
+const accItems = [...document.querySelectorAll('.acc-item')];
+
+accItems.forEach(item => {
+  const head = item.querySelector('.acc-head');
+  const body = item.querySelector('.acc-body');
+
+  head.addEventListener('click', () => {
+    const isOpen = item.classList.contains('open');
+
+    accItems.forEach(other => {
+      other.classList.remove('open');
+      other.querySelector('.acc-body').style.maxHeight = '0px';
+      other.querySelector('.acc-head').setAttribute('aria-expanded', 'false');
+    });
+
+    if (!isOpen){
+      item.classList.add('open');
+      body.style.maxHeight = body.scrollHeight + 'px';
+      head.setAttribute('aria-expanded', 'true');
+    }
+  });
+});
+
+/* ============ 3. СЛАЙДЕР ============ */
+const track   = document.getElementById('track');
+const slides  = [...track.children];
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const dotsBox = document.getElementById('dots');
+
+let index = 0;
+
+slides.forEach((_, i) => {
+  const dot = document.createElement('button');
+  dot.setAttribute('aria-label', 'Слайд ' + (i + 1));
+  dot.addEventListener('click', () => goTo(i));
+  dotsBox.appendChild(dot);
+});
+
+const dots = [...dotsBox.children];
+
+function render(){
+  track.style.transform = `translateX(${-index * 100}%)`;
+  dots.forEach((d, i) => d.classList.toggle('active', i === index));
+}
+
+function goTo(i){
+  index = (i + slides.length) % slides.length;
+  render();
+}
+
+prevBtn.addEventListener('click', () => goTo(index - 1));
+nextBtn.addEventListener('click', () => goTo(index + 1));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') goTo(index + 1);
+  if (e.key === 'ArrowLeft')  goTo(index - 1);
+});
+
+render();
+
+/* ============ 4. КАСТОМНОЕ МЕНЮ ============ */
+const burger = document.getElementById('burger');
+const menu   = document.getElementById('menu');
+
+function toggleMenu(force){
+  const willOpen = typeof force === 'boolean'
+    ? force
+    : !menu.classList.contains('open');
+
+  menu.classList.toggle('open', willOpen);
+  burger.classList.toggle('active', willOpen);
+  document.body.classList.toggle('locked', willOpen);
+
+  burger.setAttribute('aria-expanded', String(willOpen));
+  burger.setAttribute('aria-label', willOpen ? 'Закрыть меню' : 'Открыть меню');
+  menu.setAttribute('aria-hidden', String(!willOpen));
+}
+
+burger.addEventListener('click', () => toggleMenu());
+
+menu.querySelectorAll('a').forEach(link =>
+  link.addEventListener('click', () => toggleMenu(false))
+);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') toggleMenu(false);
+});
+</script>
+</body>
+</html>
